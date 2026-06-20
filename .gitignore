@@ -1,0 +1,25 @@
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# generated runtime artifacts
+output/
+*.zip
+*.log
+
+# trained weights / model caches
+grasp_ppo*
+*.pt
+*.ckpt
+
+# large external assets (clone separately, see README)
+mujoco_menagerie/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/

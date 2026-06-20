@@ -34,9 +34,59 @@ and by a single natural-language instruction — and measured head-to-head.
   (~15% vs. 100%) — with scripted perception, *learned control* is the bottleneck,
   the mirror image of *learned perception* being the bottleneck under scripted control.
 
-See [docs/COMPARISON.md](docs/COMPARISON.md) for the side-by-side of the actual
-hardcoded code vs. the VLM prompt, and [docs/INFRASTRUCTURE.md](docs/INFRASTRUCTURE.md)
-for the full module map and measurements.
+For the full module map and measurements see [docs/INFRASTRUCTURE.md](docs/INFRASTRUCTURE.md);
+for the extended write-up see [docs/COMPARISON.md](docs/COMPARISON.md).
+
+---
+
+## The difference, in one screen
+
+Same task, same robot, same grasp execution. The only thing that changes is **how
+the target is decided**.
+
+**Hardcoded** — the *which*, the *color*, and the *where* are all spelled out in code:
+
+```python
+# 1. The set of objects must be known in advance.
+BALLS = [("ball_red",   ..., [0.85, 0.30, 0.30, 1]),   # rgba listed by hand
+         ("ball_green", ..., [0.30, 0.72, 0.36, 1]),
+         ("ball_blue",  ..., [0.30, 0.45, 0.85, 1])]
+
+# 2. "Red" has to be defined as a numeric rule over RGB.
+best, best_score = None, -1
+for name, _, rgba in BALLS:
+    r, g, b = rgba[0], rgba[1], rgba[2]
+    redness = r - 0.5 * (g + b)            # hand-written colour rule
+    if redness > best_score:
+        best_score, best = redness, name
+
+# 3. Target + destination coordinates come from the known scene.
+grasp_xy  = ball_pos(best)[:2]
+basket_xy = BASKET_POS[:2]                 # basket location hard-coded
+```
+
+**VLM** — one English sentence; the model reads the image and decides:
+
+```python
+INSTRUCTION = "Put the red ball in the basket."
+
+ball_xy   = vlm.locate("red ball")         # which blob is 'red' -> learned, zero-shot
+basket_xy = vlm.locate("the basket")       # what a 'basket' looks like -> learned
+```
+
+To re-task — *the green ball into the bowl*, *the darkest cube*, *whatever is
+nearest* — the hardcoded path needs new RGB literals, a new rule, and new
+coordinates. The VLM path needs a **different sentence**. That is the whole point:
+the VLM doesn't make the robot more precise, it moves the intelligence from the
+programmer into language.
+
+| | Hardcoded | VLM |
+|---|---|---|
+| Which objects exist | enumerated in code | discovered from the image |
+| Meaning of "red" | `r - 0.5(g+b)` rule | learned visual concept |
+| Meaning of "basket" | a fixed coordinate | learned visual concept |
+| Re-task to new color/object | **edit code** | **edit the sentence** |
+| Target precision | exact (ground truth) | coarse (~cm pixel grounding) |
 
 ---
 
